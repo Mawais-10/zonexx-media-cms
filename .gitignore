@@ -1,0 +1,44 @@
+# Node modules
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
+frontend/.env
+
+# Build artifacts
+dist/
+frontend/dist/
+build/
+.next/
+out/
+bin/
+obj/
+
+# Debug and Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+*.log
+
+# Editor/OS specific
+.vscode/
+.idea/
+*.swp
+*.swo
+*.DS_Store
+Thumbs.db
+
+# Project specific
+backend/scratch/
+backend/test-*.js
+backend/data/*.json
+!backend/data/schedules.json # Keep schedules.json if it's a seed, otherwise ignore
