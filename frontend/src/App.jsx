@@ -5,6 +5,7 @@ import Solutions from './pages/solutions/Solutions';
 import Screens from './pages/screens/Screens';
 import Media from './pages/media/Media';
 import Scheduling from './pages/scheduling/Scheduling';
+import Publish from './pages/publish/Publish';
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/screens" element={<Screens />} />
         <Route path="/media" element={<Media />} />
         <Route path="/scheduling" element={<Scheduling />} />
+        <Route path="/publish" element={<Publish />} />
       </Routes>
     </Router>
   );

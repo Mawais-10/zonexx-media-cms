@@ -27,7 +27,7 @@ export const deleteSolution = async (id) => {
   return response.data;
 };
 
-export const publishSolution = async (programId, playerIds) => {
-  const response = await axios.post(`${API_BASE_URL}/solutions/publish`, { programId, playerIds });
+export const publishSolution = async (programId, playerIds, globalSchedule) => {
+  const response = await axios.post(`${API_BASE_URL}/solutions/publish`, { programId, playerIds, globalSchedule });
   return response.data;
 };

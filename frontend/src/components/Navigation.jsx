@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Monitor, FolderOpen, Briefcase, Calendar, User } from 'lucide-react';
+import { Monitor, FolderOpen, Briefcase, Calendar, User, Send } from 'lucide-react';
 import '../pages/home/Home.css';
 
 function Navigation() {
@@ -33,6 +33,10 @@ function Navigation() {
         <Link to="/scheduling" className={`nav-item ${isActive('/scheduling') ? 'active' : ''}`}>
           <Calendar size={18} />
           <span>Scheduling</span>
+        </Link>
+        <Link to="/publish" className={`nav-item ${isActive('/publish') ? 'active' : ''}`}>
+          <Send size={18} />
+          <span>Publish</span>
         </Link>
       </div>
 

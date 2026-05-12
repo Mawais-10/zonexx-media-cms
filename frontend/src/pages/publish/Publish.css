@@ -1,0 +1,45 @@
+.publish-page { min-height:calc(100vh - 64px); background:var(--bg-dark); padding:32px 28px; }
+.publish-header { max-width:1000px; margin:0 auto 32px; }
+.publish-header h1 { margin:0 0 6px; font-size:28px; font-weight:800; background:linear-gradient(135deg,var(--text-primary),var(--primary-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.publish-header p { margin:0; font-size:14px; color:var(--text-secondary); }
+.publish-container { max-width:1000px; margin:0 auto; }
+.publish-step { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:24px; margin-bottom:20px; }
+.publish-step-title { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.publish-step-num { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent)); color:white; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; }
+.publish-step-title h3 { margin:0; font-size:16px; font-weight:700; color:var(--text-primary); }
+.publish-select { width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; font-size:14px; color:var(--text-primary); background:var(--bg-surface); outline:none; }
+.publish-select:focus { border-color:var(--primary); }
+
+/* Solution Preview */
+.sol-preview { margin-top:16px; }
+.sol-preview-page { background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:10px; }
+.sol-preview-page h4 { margin:0 0 8px; font-size:14px; font-weight:700; color:var(--primary-light); }
+.sol-preview-sched { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); margin-bottom:4px; }
+.sol-preview-widgets { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); margin-top:6px; }
+.sol-preview-note { margin-top:12px; padding:10px 14px; border-radius:var(--radius-sm); background:rgba(108,92,231,.06); border:1px solid var(--border); font-size:12px; color:var(--text-secondary); line-height:1.6; }
+
+/* Player list */
+.publish-players { max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+.publish-player { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:var(--radius-sm); background:rgba(108,92,231,.05); border:1px solid transparent; cursor:pointer; transition:all .2s ease; font-size:14px; color:var(--text-primary); }
+.publish-player:hover { border-color:var(--border-hover); background:rgba(108,92,231,.1); }
+.publish-player.selected { border-color:var(--primary); background:rgba(108,92,231,.15); }
+.publish-player input[type="checkbox"] { accent-color:var(--primary); width:16px; height:16px; }
+.publish-player-info { flex:1; }
+.publish-player-name { font-weight:600; }
+.publish-player-status { font-size:11px; margin-left:8px; }
+
+/* Global schedule */
+.global-sched-row { display:flex; gap:16px; flex-wrap:wrap; }
+.global-sched-row .form-field { flex:1; min-width:160px; }
+.global-sched-row .form-field input { width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; font-size:14px; color:var(--text-primary); background:var(--bg-surface); outline:none; }
+.global-sched-row .form-field input:focus { border-color:var(--primary); }
+.global-sched-row .form-field span { font-size:12px; font-weight:600; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.5px; display:block; margin-bottom:6px; }
+
+/* Publish button */
+.publish-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:24px; }
+.btn-publish-main { padding:12px 28px; background:linear-gradient(135deg,var(--primary),var(--accent)); color:white; border:none; border-radius:var(--radius-sm); font-weight:700; font-size:15px; cursor:pointer; transition:all .3s ease; display:flex; align-items:center; gap:8px; }
+.btn-publish-main:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(108,92,231,.4); }
+.btn-publish-main:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+.no-sol-msg { color:var(--text-muted); text-align:center; padding:20px; font-size:14px; }
+
+@media(max-width:768px) { .publish-page{padding:20px 16px} .global-sched-row{flex-direction:column} }

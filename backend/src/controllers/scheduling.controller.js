@@ -35,6 +35,44 @@ const getSchedule = async (req, res) => {
   }
 };
 
+// Helper: Build VNNOX pages payload from solution
+const buildVnnoxPages = (solution) => {
+  if (!solution.pages?.length) return [];
+
+  return solution.pages.map((page, idx) => ({
+    name: page.name || `Page ${idx + 1}`,
+    repeatCount: page.repeatCount || 1,
+
+    // Include per-page schedules if they exist (Validity Range)
+    ...(page.schedules && page.schedules.length > 0 && {
+      schedules: page.schedules.map(s => ({
+        startDate: s.startDate,
+        endDate: s.endDate,
+        plans: s.plans.map(p => ({
+          weekDays: p.weekDays,
+          startTime: p.startTime,
+          endTime: p.endTime,
+        }))
+      }))
+    }),
+
+    widgets: page.widgets.map((w, wIdx) => ({
+      zIndex: w.zIndex || (wIdx + 1),
+      name: w.name || '',
+      type: w.type,
+      url: w.url,
+      md5: w.md5,
+      size: Number(w.size),
+      duration: w.type === 'VIDEO' ? 0 : (w.duration || 15000),
+      layout: w.layout || { x: '0%', y: '0%', width: '100%', height: '100%' },
+      inAnimation: {
+        type: w.inAnimation?.type || 'NONE',
+        duration: w.inAnimation?.duration || 1000,
+      },
+    })),
+  }));
+};
+
 // POST create schedule + publish to VNNOX
 const createSchedule = async (req, res) => {
   try {
@@ -49,33 +87,19 @@ const createSchedule = async (req, res) => {
     }
     if (!solution) return notFoundResponse(res, "Solution not found");
 
-    const vnnoxPages = solution.pages?.length ? solution.pages.map(page => ({
-      ...page,
-      widgets: page.widgets.map(w => ({
-        ...w,
-        md5: w.md5 || "00000000000000000000000000000000",
-        size: Number(w.size) || 1024
-      }))
-    })) : [{
-      name: solution.programName || "Default Page",
-      widgets: [{
-        zIndex: 1,
-        type: "PICTURE",
-        url: "https://via.placeholder.com/1920x1080",
-        size: 1024,
-        md5: "d41d8cd98f00b204e9800998ecf8427e",
-        duration: 10000,
-        layout: { x: "0%", y: "0%", width: "100%", height: "100%" }
-      }]
-    }];
+    const vnnoxPages = buildVnnoxPages(solution);
+
+    if (!vnnoxPages.length || !vnnoxPages.some(p => p.widgets.length > 0)) {
+      return badRequestResponse(res, "Solution must have at least one page with widgets to publish");
+    }
 
     const vnnoxPayload = {
       playerIds: playerIds,
       schedule: {
         startDate: startTime ? startTime.split('T')[0] : new Date().toISOString().split('T')[0],
-        endDate: endTime ? endTime.split('T')[0] : "2099-12-31",
+        endDate: endTime ? endTime.split('T')[0] : "2060-12-31",
         plans: [{ 
-          weekDays: [0, 1, 2, 3, 4, 5, 6], // 0=Sunday
+          weekDays: [0, 1, 2, 3, 4, 5, 6],
           startTime: startTime ? startTime.split('T')[1]?.substring(0,8) || "00:00:00" : "00:00:00", 
           endTime: endTime ? endTime.split('T')[1]?.substring(0,8) || "23:59:59" : "23:59:59" 
         }]
@@ -165,7 +189,7 @@ const deleteSchedule = async (req, res) => {
 // POST publish now
 const publishNow = async (req, res) => {
   try {
-    const { programId, playerIds } = req.body;
+    const { programId, playerIds, globalSchedule } = req.body;
     if (!programId) return badRequestResponse(res, "programId is required");
     if (!playerIds?.length) return badRequestResponse(res, "playerIds are required");
 
@@ -175,37 +199,34 @@ const publishNow = async (req, res) => {
     }
     if (!solution) return notFoundResponse(res, "Solution not found");
 
-    const vnnoxPages = solution.pages?.length ? solution.pages.map(page => ({
-      ...page,
-      widgets: page.widgets.map(w => ({
-        ...w,
-        md5: w.md5 || "00000000000000000000000000000000",
-        size: Number(w.size) || 1024
-      }))
-    })) : [{
-      name: solution.programName || "Instant Publish",
-      widgets: [{
-        zIndex: 1,
-        type: "PICTURE",
-        url: "https://via.placeholder.com/1920x1080",
-        size: 1024,
-        md5: "d41d8cd98f00b204e9800998ecf8427e",
-        duration: 10000,
-        layout: { x: "0%", y: "0%", width: "100%", height: "100%" }
-      }]
-    }];
+    const vnnoxPages = buildVnnoxPages(solution);
+
+    if (!vnnoxPages.length || !vnnoxPages.some(p => p.widgets.length > 0)) {
+      return badRequestResponse(res, "Solution must have at least one page with widgets to publish");
+    }
+
+    const schedule = globalSchedule || {
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: "2060-12-31",
+      plans: [{ weekDays: [0, 1, 2, 3, 4, 5, 6], startTime: "00:00:00", endTime: "23:59:59" }]
+    };
 
     const vnnoxPayload = {
       playerIds: playerIds,
-      schedule: {
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: "2099-12-31",
-        plans: [{ weekDays: [0, 1, 2, 3, 4, 5, 6], startTime: "00:00:00", endTime: "23:59:59" }]
-      },
+      schedule: schedule,
       pages: vnnoxPages
     };
 
+    console.log("[PublishNow] VNNOX payload:", JSON.stringify(vnnoxPayload, null, 2));
+
     const response = await api.post("/v2/player/program/normal", vnnoxPayload);
+
+    // Update solution status
+    if (mongoose.connection.readyState === 1) {
+      solution.status = 'published';
+      await solution.save();
+    }
+
     return successResponse(res, "Published successfully", response.data);
   } catch (error) {
     console.error("publishNow error:", error?.response?.data || error.message);

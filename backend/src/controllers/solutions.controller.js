@@ -88,6 +88,7 @@ const createSolution = async (req, res) => {
       programWidth: newSolution.programWidth,
       programHeight: newSolution.programHeight,
       status: newSolution.status,
+      pages: newSolution.pages,
       createdAt: newSolution.createdAt
     });
   } catch (error) {
@@ -105,11 +106,11 @@ const updateSolution = async (req, res) => {
     const { programName, programWidth, programHeight, programCreateType, pages } = req.body;
     
     const update = { updatedAt: Date.now() };
-    if (programName) update.programName = programName;
-    if (programWidth) update.programWidth = Number(programWidth);
-    if (programHeight) update.programHeight = Number(programHeight);
-    if (programCreateType) update.programCreateType = Number(programCreateType);
-    if (pages) update.pages = pages;
+    if (programName !== undefined) update.programName = programName;
+    if (programWidth !== undefined) update.programWidth = Number(programWidth);
+    if (programHeight !== undefined) update.programHeight = Number(programHeight);
+    if (programCreateType !== undefined) update.programCreateType = Number(programCreateType);
+    if (pages !== undefined) update.pages = pages;
 
     const solution = await Solution.findByIdAndUpdate(id, update, { new: true });
     if (!solution) return notFoundResponse(res, "Solution not found");
@@ -141,7 +142,7 @@ const deleteSolution = async (req, res) => {
 
 const publishSolution = async (req, res) => {
   try {
-    const { programId, playerIds } = req.body;
+    const { programId, playerIds, globalSchedule } = req.body;
     if (!programId) return badRequestResponse(res, "programId is required");
     if (!playerIds?.length) return badRequestResponse(res, "playerIds are required");
 
@@ -151,37 +152,58 @@ const publishSolution = async (req, res) => {
     }
     if (!solution) return notFoundResponse(res, "Solution not found");
 
-    // Build payload for VNNOX POST /v2/player/program/normal
-    const vnnoxPages = solution.pages?.length ? solution.pages.map(page => ({
-      ...page,
-      widgets: page.widgets.map(w => ({
-        ...w,
-        md5: w.md5 || "00000000000000000000000000000000",
-        size: Number(w.size) || 1024
-      }))
-    })) : [{
-      name: solution.programName || "default-page",
-      widgets: [{
-        zIndex: 1,
-        type: "PICTURE",
-        url: "https://via.placeholder.com/1920x1080",
-        size: 1024,
-        md5: "d41d8cd98f00b204e9800998ecf8427e",
-        duration: 10000,
-        layout: { x: "0%", y: "0%", width: "100%", height: "100%" }
-      }]
-    }];
+    // Build VNNOX pages with per-page schedules and full widget properties
+    const vnnoxPages = solution.pages?.length ? solution.pages.map((page, idx) => ({
+      name: page.name || `Page ${idx + 1}`,
+      repeatCount: page.repeatCount || 1,
+
+      // Include per-page schedules if they exist (Validity Range)
+      ...(page.schedules && page.schedules.length > 0 && {
+        schedules: page.schedules.map(s => ({
+          startDate: s.startDate,
+          endDate: s.endDate,
+          plans: s.plans.map(p => ({
+            weekDays: p.weekDays,
+            startTime: p.startTime,
+            endTime: p.endTime,
+          }))
+        }))
+      }),
+
+      widgets: page.widgets.map((w, wIdx) => ({
+        zIndex: w.zIndex || (wIdx + 1),
+        name: w.name || '',
+        type: w.type,
+        url: w.url,
+        md5: w.md5,
+        size: Number(w.size),
+        duration: w.type === 'VIDEO' ? 0 : (w.duration || 15000),
+        layout: w.layout || { x: '0%', y: '0%', width: '100%', height: '100%' },
+        inAnimation: {
+          type: w.inAnimation?.type || 'NONE',
+          duration: w.inAnimation?.duration || 1000,
+        },
+      })),
+    })) : [];
+
+    if (!vnnoxPages.length || !vnnoxPages.some(p => p.widgets.length > 0)) {
+      return badRequestResponse(res, "Solution must have at least one page with widgets to publish");
+    }
+
+    // Use global schedule from request or default
+    const schedule = globalSchedule || {
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: "2060-12-31",
+      plans: [{ weekDays: [0, 1, 2, 3, 4, 5, 6], startTime: "00:00:00", endTime: "23:59:59" }]
+    };
 
     const body = {
       playerIds: playerIds,
-      schedule: {
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: "2099-12-31",
-        // Fix: weekDays 0-6 instead of 1-7 (VNNOX error: [7] has not support)
-        plans: [{ weekDays: [0, 1, 2, 3, 4, 5, 6], startTime: "00:00:00", endTime: "23:59:59" }]
-      },
+      schedule: schedule,
       pages: vnnoxPages
     };
+
+    console.log("[Publish] VNNOX payload:", JSON.stringify(body, null, 2));
 
     const response = await api.post("/v2/player/program/normal", body);
     
